@@ -1,152 +1,250 @@
-#include <iostream>  // For cout and endl
+/*Sources: https://www.w3schools.com/cpp/cpp_templates.asp, https://en.cppreference.com/cpp/language/new,
+https://cplusplus.com/reference/vector/vector/
+AI assistance: ChatGPT, claude AI
+*/
+
+#include <iostream>
 using namespace std;
 
-// Template class that manages a dynamically allocated array of any numeric type
+// T allows me to use different number types with the same class
 template <typename T>
 class GenericArray {
 private:
-    T *data;     // Pointer to the dynamic array
-    int length;  // Number of elements currently stored
+    T* data;
+    int length;
 
 public:
-    // Default constructor: starts with an empty array
-    GenericArray() : data(nullptr), length(0) {}
+    // Start with an empty array
+    GenericArray() {
+        data = nullptr;
+        length = 0;
+    }
 
-    // Copy constructor: makes a new array with the same elements (deep copy)
-    GenericArray(const GenericArray& other) : data(nullptr), length(other.length) {
-        if (length > 0) {
-            data = new T[length];
-            for (int i = 0; i < length; i++) data[i] = other.data[i];
+    // Making a separate copy so objects don't share memory
+    GenericArray(const GenericArray& other) {
+        length = other.length;
+        data = new T[length];
+
+        for (int i = 0; i < length; i++) {
+            data[i] = other.data[i];
         }
     }
 
-    // Copy assignment: replaces this array's contents with a copy of the other's
+    // Copy values from another array into this one
     GenericArray& operator=(const GenericArray& other) {
         if (this != &other) {
-            delete[] data;
-            length = other.length;
-            data = nullptr;
-            if (length > 0) {
-                data = new T[length];
-                for (int i = 0; i < length; i++) data[i] = other.data[i];
+            T* copy = new T[other.length];
+
+            for (int i = 0; i < other.length; i++) {
+                copy[i] = other.data[i];
             }
+
+            delete[] data;
+            data = copy;
+            length = other.length;
         }
         return *this;
     }
 
-    // Destructor: frees the array
-    ~GenericArray() { delete[] data; }
-
-    // Adds an element to the end: allocate a bigger array, copy, delete the old one
-    void addElement(T param) {
-        T *newData = new T[length + 1];
-        for (int i = 0; i < length; i++) newData[i] = data[i];
-        newData[length] = param;
+    // Free the memory when the object is no longer needed
+    ~GenericArray() {
         delete[] data;
-        data = newData;
+    }
+
+    // Make a bigger array to add another number
+    void addElement(T number) {
+        T* bigger = new T[length + 1];
+
+        // Keeping the old values before adding the new one
+        for (int i = 0; i < length; i++) {
+            bigger[i] = data[i];
+        }
+
+        bigger[length] = number;
+
+        // Replaceing the old array with the bigger one
+        delete[] data;
+        data = bigger;
         length++;
     }
 
-    // Returns the value at the given index (prints an error if out of range)
-    T at(int param) const {
-        if (param < 0 || param >= length) {
-            cout << "Error: index " << param << " is out of bounds" << endl;
+    // Get a number from a specific index starting at 0
+    T at(int index) const {
+        if (index < 0 || index >= length) {
+            cout << "Error: Invalid index" << endl;
             return T();
         }
-        return data[param];
+        return data[index];
     }
 
-    // Returns the number of elements
-    int size() const { return length; }
+    // Keep track of how many numbers are stored
+    int size() const {
+        return length;
+    }
 
-    // Returns the sum of all elements
     T sum() const {
-        T total = T();
-        for (int i = 0; i < length; i++) total += data[i];
+        T total = 0;
+
+        for (int i = 0; i < length; i++) {
+            total += data[i];
+        }
         return total;
     }
 
-    // Returns the largest element
+    // Find the largest value
     T max() const {
         if (length == 0) {
-            cout << "Error: array is empty" << endl;
+            cout << "Error: Array is empty" << endl;
             return T();
         }
-        T result = data[0];
+
+        T largest = data[0];
+
         for (int i = 1; i < length; i++) {
-            if (data[i] > result) result = data[i];
+            if (data[i] > largest) {
+                largest = data[i];
+            }
         }
-        return result;
+        return largest;
     }
 
-    // Returns the smallest element
+    // Find the smallest value
     T min() const {
         if (length == 0) {
-            cout << "Error: array is empty" << endl;
+            cout << "Error: Array is empty" << endl;
             return T();
         }
-        T result = data[0];
+
+        T smallest = data[0];
+
         for (int i = 1; i < length; i++) {
-            if (data[i] < result) result = data[i];
+            if (data[i] < smallest) {
+                smallest = data[i];
+            }
         }
-        return result;
+        return smallest;
     }
 
-    // Returns a NEW array holding elements begin through end (inclusive).
-    // Returns nullptr if the bounds are invalid.
-    // The caller must delete[] the returned array.
-    T* slice(int begin, int end) const {
-        if (begin < 0 || end >= length || begin > end) {
-            cout << "Error: invalid slice bounds (" << begin << ", " << end << ")" << endl;
+    // Take part of the array and make a new copy
+        T* slice(int begin, int end) const {
+
+        // Check the positions before copying
+        if (begin < 1 || end > length || begin > end) {
+            cout << "Error: Invalid slice" << endl;
             return nullptr;
         }
-        int sliceLength = end - begin + 1;
-        T *result = new T[sliceLength];
-        for (int i = 0; i < sliceLength; i++) result[i] = data[begin + i];
-        return result;
+
+        int n = end - begin + 1;
+        T* piece = new T[n];
+
+            for (int i = 0; i < n; i++) {
+            piece[i] = data[begin - 1 + i];
+        }
+
+        return piece;
     }
 };
 
 int main() {
 
-    // ----- Integer array -----
-    GenericArray<int> int_array;
+    // Test the class using integers
+    GenericArray<int> numbers;
+
+    // Add numbers from 10 to 120
     for (int i = 1; i <= 12; i++) {
-        int_array.addElement(i * 10);  // 10, 20, ..., 120
+        numbers.addElement(i * 10);
     }
 
-    cout << "size of array is " << int_array.size() << endl;
-    cout << "sum of the array is " << int_array.sum() << endl;
-    cout << "maximum and minimum of array is " << int_array.max() << "\t" << int_array.min() << endl;
-    cout << "element at index 3 is " << int_array.at(3) << endl;
+    // Check the basic functions
+    cout << "Size: " << numbers.size() << endl;
+    cout << "At index 3: " << numbers.at(3) << endl;
+    cout << "Sum: " << numbers.sum() << endl;
+    cout << "Max: " << numbers.max() << endl;
+    cout << "Min: " << numbers.min() << endl;
 
-    // Slice indices 5 through 10 (6 elements)
-    int *sliced_array = int_array.slice(5, 10);
-    if (sliced_array != nullptr) {
-        cout << "slice(5, 10): ";
-        for (int i = 0; i < 10 - 5 + 1; i++) {
-            cout << sliced_array[i] << " ";
+    // Test slice using positions 5 through 10
+    int* part = numbers.slice(5, 10);
+
+    if (part != nullptr) {
+        cout << "Slice (5 to 10): ";
+
+        for (int i = 0; i < 6; i++) {
+            cout << part[i] << " ";
         }
         cout << endl;
-        delete[] sliced_array;  // slice returns a new array, so we free it
+
+        // The slice has its own memory
+        delete[] part;
     }
 
-    // Bounds checking
-    int *bad_slice = int_array.slice(5, 20);
-    if (bad_slice == nullptr) {
-        cout << "slice(5, 20) was rejected" << endl;
+    // Test the exact example from the assignment
+    GenericArray<int> example;
+
+    example.addElement(0);
+    example.addElement(2);
+    example.addElement(4);
+    example.addElement(6);
+    example.addElement(8);
+
+    int* sliced = example.slice(2, 4);
+
+    if (sliced != nullptr) {
+        cout << "Professor example slice (2, 4): ";
+
+        for (int i = 0; i < 3; i++) {
+            cout << sliced[i] << " ";
+        }
+        cout << endl;
+
+        delete[] sliced;
     }
-    cout << endl;
 
-    // ----- Double array (shows the template works for other types) -----
-    GenericArray<double> double_array;
-    double_array.addElement(1.5);
-    double_array.addElement(-2.25);
-    double_array.addElement(4.0);
+    // Testing if the template also works with decimal numbers
+    GenericArray<double> decimals;
 
-    cout << "double array size is " << double_array.size() << endl;
-    cout << "double array sum is " << double_array.sum() << endl;
-    cout << "double array max and min are " << double_array.max() << "\t" << double_array.min() << endl;
+    decimals.addElement(1.5);
+    decimals.addElement(-2.25);
+    decimals.addElement(4.0);
+
+    cout << "Double sum: " << decimals.sum() << endl;
+
+    //An invalid slice is rejected
+    int* bad = numbers.slice(5, 20);
+
+    if (bad == nullptr) {
+        cout << "The invalid slice was rejected" << endl;
+    }
+
+    delete[] bad;
 
     return 0;
 }
+
+/*
+Personal Notes for this assignment:
+
+A class called GenericArray allows me to use the same class with
+different types of numbers, like int, float, and double,
+without having to write separate classes.
+
+The array starts empty, and every time I add a number, the
+program creates a bigger array, copies the old values, and
+deletes the previous array. This is how It manages the memory
+using new and delete[].
+
+It also adds functions to access a number at a specific index,
+check the size of the array, add all the values, and find the
+largest and smallest numbers.
+
+Important: The slice() function allows me to select part of the array
+and make a separate copy. It uses positions starting at 1. 
+It also check the positions to prevent going outside the array.
+
+The copy constructor and assignment operator allow to
+copy arrays without having two objects share the same memory.
+The destructor frees the memory when the object is destroyed.
+
+In the main() function, It tests the class using integers and
+decimal numbers. It also test the slice function with valid
+and invalid positions to make sure its working correctly.
+*/
